@@ -29,7 +29,9 @@ const GENERATED = [
 
 // Each page comes from a whole file, or from README.md sections (by their
 // "## " heading). "replace" entries must each match, so a reworded source
-// fails loudly instead of publishing stale edits.
+// fails loudly instead of publishing stale edits. An "optional" page is
+// skipped when its source file does not exist, so a page can be listed
+// before the release that adds its source.
 const PAGES = [
 	{
 		out: 'start/introduction',
@@ -103,22 +105,30 @@ const PAGES = [
 		source: 'docs/configuration.md',
 	},
 	{
-		out: 'guides/adapters',
+		out: 'guides/workflows',
 		order: 3,
+		title: 'Custom workflows',
+		description: 'Describe your own loop in a manifest: steps, reviewers, decisions, and approvals.',
+		source: 'docs/workflows.md',
+		optional: true,
+	},
+	{
+		out: 'guides/adapters',
+		order: 4,
 		title: 'CLI adapters',
 		description: 'How ForgeCycle drives OpenCode, Codex CLI, Claude Code CLI, and agy.',
 		source: 'docs/adapters.md',
 	},
 	{
 		out: 'guides/recovery',
-		order: 4,
+		order: 5,
 		title: 'Recovery and troubleshooting',
 		description: 'Read a stop, resume, pause, and recover task runs and roadmap runs.',
 		source: 'docs/recovery.md',
 	},
 	{
 		out: 'guides/dashboard',
-		order: 5,
+		order: 6,
 		title: 'Dashboard',
 		description: 'The local, read-only dashboard served by forgecycle serve.',
 		source: 'README.md',
@@ -126,7 +136,7 @@ const PAGES = [
 	},
 	{
 		out: 'guides/observability',
-		order: 6,
+		order: 7,
 		title: 'Observability in depth',
 		description: 'The operation journal, dashboard options, privacy, and quality figures.',
 		source: 'docs/observability.md',
@@ -266,7 +276,8 @@ const url = (out) => `${BASE}/${out}/`;
 // ---------------------------------------------------------------------------
 // Build every page's body first, then the link map, then rewrite links.
 
-const built = PAGES.map((page) => ({ page, lines: body(page) }));
+const published = PAGES.filter((page) => !page.optional || fs.existsSync(path.join(SOURCE, page.source)));
+const built = published.map((page) => ({ page, lines: body(page) }));
 
 // "source#slug" -> url. README sections map their own "## " heading to the page.
 const links = new Map();
@@ -306,11 +317,21 @@ function stripAdrs(text) {
 		.replace(/\(ADR \d{4}, /g, '(');
 }
 
+// GitHub's alert blockquotes ("> [!WARNING]" and its lines) become
+// Starlight asides, so a source file reads well on GitHub and on the site.
+const ALERTS = { NOTE: 'note', TIP: 'tip', IMPORTANT: 'note', WARNING: 'caution', CAUTION: 'danger' };
+function asides(text) {
+	return text.replace(/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\n((?:>.*(?:\n|$))*)/gm, (_, kind, body) => {
+		const inner = body.replace(/^> ?/gm, '').trimEnd();
+		return `:::${ALERTS[kind]}\n${inner}\n:::\n`;
+	});
+}
+
 function transform(lines, page) {
 	const out = [];
 	let prose = [];
 	const flush = () => {
-		if (prose.length) out.push(rewriteLinks(stripAdrs(prose.join('\n')), page));
+		if (prose.length) out.push(rewriteLinks(stripAdrs(asides(prose.join('\n'))), page));
 		prose = [];
 	};
 	for (const l of lines) {
@@ -431,4 +452,4 @@ if (errors.length) {
 	console.error(errors.map((e) => `import: error: ${e}`).join('\n'));
 	process.exit(1);
 }
-console.log(`import: wrote ${PAGES.length} pages, the CLI reference, and the schemas for forgecycle ${version}`);
+console.log(`import: wrote ${published.length} pages, the CLI reference, and the schemas for forgecycle ${version}`);

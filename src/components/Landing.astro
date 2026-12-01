@@ -2,6 +2,8 @@
 import { sectionIndex } from '../lib/sections';
 
 const sections = await sectionIndex();
+// The custom workflows guide is published from the release that adds it.
+const workflows = sections.flatMap((s) => s.pages).find((p) => p.id === 'guides/workflows');
 
 const roles = [
 	{
@@ -60,6 +62,13 @@ const remarks = [
 			Every turn is a fresh agent invocation. Immutable Markdown handoffs and Git carry the context
 			between them. <a href="/documentation/concepts/the-loop/">Read the full loop</a>
 		</p>
+		{workflows && (
+			<p>
+				Need a different loop? Describe your own steps, reviewers, and sign-offs in a manifest. <a
+					href={workflows.href}>Custom workflows</a
+				>
+			</p>
+		)}
 	</div>
 	<ol class="log" role="list">
 		{roles.map((r) => (

@@ -34,4 +34,17 @@ npm run build   # also fails on any broken internal link
 ```
 
 To publish another page, add it to `PAGES` in `scripts/import.mjs`. A link
-from a published page to a file that is not published fails the import.
+from a published page to a file that is not published fails the import. Mark
+a page `optional: true` to list it before the release that adds its source
+file: until then the import skips it. The landing page links to such a page
+only once it exists.
+
+A source file can use GitHub's alert blockquotes, which read well on GitHub
+too; the import turns them into Starlight asides:
+
+| In the source | On the site |
+| --- | --- |
+| `> [!NOTE]`, `> [!IMPORTANT]` | `:::note` |
+| `> [!TIP]` | `:::tip` |
+| `> [!WARNING]` | `:::caution` |
+| `> [!CAUTION]` | `:::danger` |
